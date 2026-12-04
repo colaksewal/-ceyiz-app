@@ -13,6 +13,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import com.ceyiz.app.service.AdminAccessService;
+
 
 import java.util.List;
 import java.util.UUID;
@@ -24,6 +26,7 @@ public class CategoryController {
     private final CategoryService categoryService;
     private final TemplateGroupService templateGroupService;
     private final CategoryOrganizeService categoryOrganizeService;
+    private final AdminAccessService adminAccessService;
 
     @PostMapping("/api/lists/{listId}/categories")
     public ResponseEntity<CategoryResponse> createCategory(
@@ -84,6 +87,7 @@ public class CategoryController {
             Authentication authentication
     ) {
         UUID requesterId = UUID.fromString(authentication.getName());
+        adminAccessService.requireAdmin(requesterId);
         UUID jobId = categoryOrganizeService.requestOrganize(categoryId, requesterId);
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(new AiJobStartedResponse(jobId));
     }
@@ -93,8 +97,10 @@ public class CategoryController {
             @PathVariable UUID categoryId,
             @RequestBody ApplyCategoryOrganizeRequest request,
             Authentication authentication
+            
     ) {
         UUID requesterId = UUID.fromString(authentication.getName());
+        adminAccessService.requireAdmin(requesterId);
         categoryOrganizeService.apply(categoryId, request, requesterId);
         return ResponseEntity.noContent().build();
     }

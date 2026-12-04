@@ -1,8 +1,22 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createCategory, deleteCategory, renameCategory } from "../api/categories";
-import { createProduct, deleteProduct, getProducts, updateProduct } from "../api/products";
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import {
+  createCategory,
+  deleteCategory,
+  renameCategory,
+} from "../api/categories";
+import {
+  createProduct,
+  deleteProduct,
+  getProducts,
+  updateProduct,
+} from "../api/products";
 import { pickCategoryEmoji } from "../lib/listAccent";
 import { isJobActive, useAiJobStore } from "../store/aiJobStore";
 import CategoryAiSuggest from "./CategoryAiSuggest";
@@ -117,7 +131,7 @@ export default function CategorySection({
 
   function handleDelete() {
     const ok = window.confirm(
-      `"${category.name}" kategorisi, ${subcategories.length > 0 ? "alt kategorileri, " : ""}içindeki tüm ürünler ve fiyat notlarıyla birlikte silinecek. Emin misin?`
+      `"${category.name}" kategorisi, ${subcategories.length > 0 ? "alt kategorileri, " : ""}içindeki tüm ürünler ve fiyat notlarıyla birlikte silinecek. Emin misin?`,
     );
     if (ok) deleteMutation.mutate();
   }
@@ -125,16 +139,28 @@ export default function CategorySection({
   // Ürünler ilk açılışta yükleniyor; o zamana kadar özet satırı gösterilmez.
   // Ürünler yüklüyse canlı sayı, değilse (kategori kapalı) sunucunun kategori listesiyle gönderdiği sayı.
   const ownCount = products ? products.length : category.productCount;
-  const ownPurchased = products ? products.filter((p) => p.status === "PURCHASED").length : category.purchasedCount;
+  const ownPurchased = products
+    ? products.filter((p) => p.status === "PURCHASED").length
+    : category.purchasedCount;
   // Üst kategorinin başlığı alt kategorilerindeki ürünleri de sayar.
-  const subCount = subcategories.reduce((sum, sub) => sum + sub.productCount, 0);
-  const subPurchased = subcategories.reduce((sum, sub) => sum + sub.purchasedCount, 0);
+  const subCount = subcategories.reduce(
+    (sum, sub) => sum + sub.productCount,
+    0,
+  );
+  const subPurchased = subcategories.reduce(
+    (sum, sub) => sum + sub.purchasedCount,
+    0,
+  );
   const totalCount = ownCount + subCount;
   const purchasedCount = ownPurchased + subPurchased;
   const progress = totalCount > 0 ? (purchasedCount / totalCount) * 100 : 0;
   const emoji = pickCategoryEmoji(category.id, category.name);
   // Ürünler üst kategori ile alt kategorileri arasında elle taşınabilir (AI'nın yerleştirmediklerini atamak için).
-  const targets = isSub ? moveTargets : subcategories.length > 0 ? [category, ...subcategories] : undefined;
+  const targets = isSub
+    ? moveTargets
+    : subcategories.length > 0
+      ? [category, ...subcategories]
+      : undefined;
 
   return (
     <div className={`${styles.section} ${expanded ? styles.sectionOpen : ""}`}>
@@ -149,10 +175,18 @@ export default function CategorySection({
             autoFocus
             required
           />
-          <button type="submit" disabled={renameMutation.isPending} className="btn btn-primary">
+          <button
+            type="submit"
+            disabled={renameMutation.isPending}
+            className="btn btn-primary"
+          >
             Kaydet
           </button>
-          <button type="button" onClick={() => setRenaming(false)} className="btn btn-ghost">
+          <button
+            type="button"
+            onClick={() => setRenaming(false)}
+            className="btn btn-ghost"
+          >
             Vazgeç
           </button>
         </form>
@@ -168,7 +202,8 @@ export default function CategorySection({
               <span className={styles.title}>{category.name}</span>
               <span className={styles.summary}>
                 {totalCount} ürün · {purchasedCount} alındı
-                {subcategories.length > 0 && ` · ${subcategories.length} alt kategori`}
+                {subcategories.length > 0 &&
+                  ` · ${subcategories.length} alt kategori`}
               </span>
             </span>
             <span className={styles.chevron} aria-hidden>
@@ -176,7 +211,11 @@ export default function CategorySection({
             </span>
           </button>
           <div className={styles.headerActions}>
-            <button onClick={startRenaming} className="btn btn-ghost" title="Yeniden adlandır">
+            <button
+              onClick={startRenaming}
+              className="btn btn-ghost"
+              title="Yeniden adlandır"
+            >
               ✎
             </button>
             <button
@@ -193,37 +232,51 @@ export default function CategorySection({
 
       {(renameMutation.isError || deleteMutation.isError) && (
         <p className={`error-text ${styles.headerError}`}>
-          {renameMutation.isError ? "Kategori adı güncellenemedi" : "Kategori silinemedi"}
+          {renameMutation.isError
+            ? "Kategori adı güncellenemedi"
+            : "Kategori silinemedi"}
         </p>
       )}
 
       {totalCount > 0 && (
         <div className={styles.progressTrack}>
-          <div className={styles.progressBar} style={{ width: `${progress}%` }} />
+          <div
+            className={styles.progressBar}
+            style={{ width: `${progress}%` }}
+          />
         </div>
       )}
 
       {expanded && (
         <div className={styles.body}>
           {isLoading && <p className="muted">Yükleniyor...</p>}
-          {products && products.length === 0 && (
+
+          {products && products.length === 0 && subcategories.length === 0 && (
             <p className={styles.emptyHint}>
-              {subCount > 0
-                ? `Doğrudan bu kategoride ürün yok; ${subCount} ürün aşağıdaki alt kategorilerde.`
-                : "Bu kategoride henüz ürün yok."}
+              Bu kategoriye ait ürün yok. Ürün eklemek için aşağıdaki kutuyu
+              kullanabilirsin.
             </p>
           )}
 
-          {products && products.length > 0 && !isSub && subcategories.length > 0 && (
-            <p className={styles.looseHint}>
-              Alt kategoriye girmeyen ürünler — yanındaki menüden bir alt kategori seçerek taşıyabilirsin.
-            </p>
-          )}
+          {products &&
+            products.length > 0 &&
+            !isSub &&
+            subcategories.length > 0 && (
+              <p className={styles.looseHint}>
+                Alt kategoriye girmeyen ürünler — yanındaki menüden bir alt
+                kategori seçerek taşıyabilirsin.
+              </p>
+            )}
 
           {products && products.length > 0 && (
             <ul className={styles.productList}>
               {products.map((product) => (
-                <ProductRow key={product.id} product={product} categoryId={category.id} moveTargets={targets} />
+                <ProductRow
+                  key={product.id}
+                  product={product}
+                  categoryId={category.id}
+                  moveTargets={targets}
+                />
               ))}
             </ul>
           )}
@@ -231,7 +284,12 @@ export default function CategorySection({
           {subcategories.length > 0 && (
             <div className="stack">
               {subcategories.map((sub) => (
-                <CategorySection key={sub.id} category={sub} isSub moveTargets={[category, ...subcategories]} />
+                <CategorySection
+                  key={sub.id}
+                  category={sub}
+                  isSub
+                  moveTargets={[category, ...subcategories]}
+                />
               ))}
             </div>
           )}
@@ -245,32 +303,50 @@ export default function CategorySection({
               onChange={(e) => setProductName(e.target.value)}
               required
             />
-            <button type="submit" disabled={createMutation.isPending} className="btn btn-primary">
+            <button
+              type="submit"
+              disabled={createMutation.isPending}
+              className="btn btn-primary"
+            >
               {createMutation.isPending ? "Ekleniyor..." : "Ekle"}
             </button>
           </form>
 
-          {products && !isSub && category.groupNames.length > 0 && products.length >= 4 && (
-            <div className={styles.aiSlot}>
-              <CategoryOrganize categoryId={category.id} categoryName={category.name} />
-            </div>
-          )}
+          {products &&
+            !isSub &&
+            category.groupNames.length > 0 &&
+            isAdmin &&
+            products.length >= 4 && (
+              <div className={styles.aiSlot}>
+                <CategoryOrganize
+                  categoryId={category.id}
+                  categoryName={category.name}
+                />
+              </div>
+            )}
 
-          {products && isAdmin &&(
+          {products && isAdmin && (
             <div className={styles.aiSlot}>
               <CategoryAiSuggest
                 jobKey={aiJobKey}
                 jobLabel={`${category.name} için ürün önerisi`}
                 existingNames={[
                   ...products.map((p) => p.name),
-                  ...subProductQueries.flatMap((query) => (query.data ?? []).map((p) => p.name)),
+                  ...subProductQueries.flatMap((query) =>
+                    (query.data ?? []).map((p) => p.name),
+                  ),
                 ]}
                 categoryId={isSub ? undefined : category.id}
                 restrictTo={isSub ? undefined : category.groupNames}
                 onAddItems={async (items, groupOf) => {
                   // AI'nın yerleştirdiği alt kategoriye eklenir (admin'in tanımladığı alt kategori listede yoksa açılır);
                   // alt kategorisi olmayan ürün bu kategoriye girer.
-                  const subIds = new Map(subcategories.map((sub) => [sub.name.trim().toLocaleLowerCase("tr"), sub.id]));
+                  const subIds = new Map(
+                    subcategories.map((sub) => [
+                      sub.name.trim().toLocaleLowerCase("tr"),
+                      sub.id,
+                    ]),
+                  );
                   const opening = new Map<string, Promise<string>>();
                   function subcategoryId(name: string): Promise<string> {
                     const key = name.trim().toLocaleLowerCase("tr");
@@ -278,7 +354,9 @@ export default function CategorySection({
                     if (existing) return Promise.resolve(existing);
                     let pending = opening.get(key);
                     if (!pending) {
-                      pending = createCategory(listId!, name, category.id).then((created) => created.id);
+                      pending = createCategory(listId!, name, category.id).then(
+                        (created) => created.id,
+                      );
                       opening.set(key, pending);
                     }
                     return pending;
@@ -286,9 +364,12 @@ export default function CategorySection({
                   await Promise.all(
                     items.map(async (item) => {
                       const group = groupOf[item];
-                      const targetId = group && !isSub && listId ? await subcategoryId(group) : category.id;
+                      const targetId =
+                        group && !isSub && listId
+                          ? await subcategoryId(group)
+                          : category.id;
                       return createProduct(targetId, item);
-                    })
+                    }),
                   );
                   queryClient.invalidateQueries({ queryKey: ["products"] });
                   queryClient.invalidateQueries({ queryKey: ["categories"] });
@@ -321,8 +402,12 @@ function ProductRow({
   // Sunucunun döndürdüğü ürünü cache'e doğrudan yazıyoruz; liste yeniden çekilmeden
   // durum rozeti ve ilerleme çubuğu anında güncellenir.
   const updateMutation = useMutation({
-    mutationFn: (changes: { name?: string; status?: ProductStatus; categoryId?: string; url?: string }) =>
-      updateProduct(product.id, changes),
+    mutationFn: (changes: {
+      name?: string;
+      status?: ProductStatus;
+      categoryId?: string;
+      url?: string;
+    }) => updateProduct(product.id, changes),
     onSuccess: (updated, changes) => {
       if (changes.categoryId) {
         // Başka kategoriye taşındı: hem eski hem yeni kategorinin ürün listesi tazelenir.
@@ -331,7 +416,7 @@ function ProductRow({
         return;
       }
       queryClient.setQueryData<Product[]>(productsKey, (old) =>
-        old?.map((p) => (p.id === updated.id ? updated : p))
+        old?.map((p) => (p.id === updated.id ? updated : p)),
       );
       queryClient.invalidateQueries({ queryKey: ["categories"] });
       setRenaming(false);
@@ -342,7 +427,7 @@ function ProductRow({
     mutationFn: () => deleteProduct(product.id),
     onSuccess: () => {
       queryClient.setQueryData<Product[]>(productsKey, (old) =>
-        old?.filter((p) => p.id !== product.id)
+        old?.filter((p) => p.id !== product.id),
       );
       queryClient.invalidateQueries({ queryKey: ["categories"] });
     },
@@ -365,7 +450,7 @@ function ProductRow({
 
   function handleDelete() {
     const ok = window.confirm(
-      `"${product.name}" ürünü ve fiyat notları silinecek. Emin misin?`
+      `"${product.name}" ürünü ve fiyat notları silinecek. Emin misin?`,
     );
     if (ok) deleteMutation.mutate();
   }
@@ -373,7 +458,10 @@ function ProductRow({
   if (renaming) {
     return (
       <li>
-        <form onSubmit={handleRenameSubmit} className={styles.productRenameForm}>
+        <form
+          onSubmit={handleRenameSubmit}
+          className={styles.productRenameForm}
+        >
           <input
             type="text"
             aria-label="Ürün adı"
@@ -382,10 +470,18 @@ function ProductRow({
             autoFocus
             required
           />
-          <button type="submit" disabled={updateMutation.isPending} className="btn btn-primary">
+          <button
+            type="submit"
+            disabled={updateMutation.isPending}
+            className="btn btn-primary"
+          >
             Kaydet
           </button>
-          <button type="button" onClick={() => setRenaming(false)} className="btn btn-ghost">
+          <button
+            type="button"
+            onClick={() => setRenaming(false)}
+            className="btn btn-ghost"
+          >
             Vazgeç
           </button>
         </form>
@@ -410,12 +506,16 @@ function ProductRow({
             aria-label="Ürünü taşı"
             value={categoryId}
             disabled={updateMutation.isPending}
-            onChange={(e) => updateMutation.mutate({ categoryId: e.target.value })}
+            onChange={(e) =>
+              updateMutation.mutate({ categoryId: e.target.value })
+            }
             className={styles.moveSelect}
           >
             {moveTargets.map((target) => (
               <option key={target.id} value={target.id}>
-                {target.parentId === null ? `${target.name} (kategorisiz)` : target.name}
+                {target.parentId === null
+                  ? `${target.name} (kategorisiz)`
+                  : target.name}
               </option>
             ))}
           </select>
@@ -424,7 +524,9 @@ function ProductRow({
           aria-label="Ürün durumu"
           value={product.status}
           disabled={updateMutation.isPending}
-          onChange={(e) => updateMutation.mutate({ status: e.target.value as ProductStatus })}
+          onChange={(e) =>
+            updateMutation.mutate({ status: e.target.value as ProductStatus })
+          }
           className={`${styles.statusSelect} ${statusSelectClass[product.status]}`}
         >
           {Object.entries(statusLabels).map(([value, label]) => (
@@ -433,7 +535,11 @@ function ProductRow({
             </option>
           ))}
         </select>
-        <button onClick={startRenaming} className="btn btn-ghost" title="Yeniden adlandır">
+        <button
+          onClick={startRenaming}
+          className="btn btn-ghost"
+          title="Yeniden adlandır"
+        >
           ✎
         </button>
         <button
