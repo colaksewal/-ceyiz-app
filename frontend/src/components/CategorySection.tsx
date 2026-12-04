@@ -9,6 +9,7 @@ import CategoryAiSuggest from "./CategoryAiSuggest";
 import CategoryOrganize from "./CategoryOrganize";
 import type { Category, Product, ProductStatus } from "../types";
 import styles from "./CategorySection.module.scss";
+import { useAuthStore } from "../store/authStore";
 
 const statusLabels: Record<ProductStatus, string> = {
   PLANNED: "Planlandı",
@@ -50,6 +51,8 @@ export default function CategorySection({
   const [draftName, setDraftName] = useState(category.name);
   const queryClient = useQueryClient();
   const { listId } = useParams<{ listId: string }>();
+
+  const isAdmin = useAuthStore((state) => state.isAdmin);
 
   // Öneride zaten olan ürünler alt kategorilerdekiler de dahil elenir (üst kategori sadece kendi ürünlerini yükler).
   const subProductQueries = useQueries({
@@ -253,7 +256,7 @@ export default function CategorySection({
             </div>
           )}
 
-          {products && (
+          {products && isAdmin &&(
             <div className={styles.aiSlot}>
               <CategoryAiSuggest
                 jobKey={aiJobKey}

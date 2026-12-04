@@ -36,6 +36,7 @@ public class AiSuggestionController {
     private final AiJobService aiJobService;
     private final AiLogService aiLogService;
     private final com.ceyiz.app.service.TemplateGroupService templateGroupService;
+    private final com.ceyiz.app.service.AdminAccessService adminAccessService;
 
     @PostMapping(value = "/suggestions", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<AiJobStartedResponse> suggest(
@@ -43,8 +44,10 @@ public class AiSuggestionController {
             @RequestParam(value = "text", required = false) String text,
             @RequestParam(value = "categoryId", required = false) UUID categoryId,
             Authentication authentication
+
     ) {
         UUID userId = UUID.fromString(authentication.getName());
+        adminAccessService.requireAdmin(userId);
         AiInput input = aiSuggestionService.prepare(file, text);
         // Kategorinin admin tanımlı alt kategorileri varsa öneri sadece onlara girenlerle sınırlanır.
         var groups = categoryId == null ? java.util.List.<com.ceyiz.app.service.TemplateGroupService.Group>of()
